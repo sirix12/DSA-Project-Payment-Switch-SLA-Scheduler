@@ -1,0 +1,6 @@
+# Compiled binaries & build artifacts
+cpp_scheduler/sla_scheduler
+cpp_scheduler/main
+*.o
+*.out
+*.exe

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLA Scheduler for Banking and Fintech Transactions in Sri Lanka — Design Report</title>
+<style>
+  :root {
+    --ink: #111827;
+    --muted: #4b5563;
+    --line: #d1d5db;
+    --soft: #f8fafc;
+    --accent: #0f766e;
+    --vip: #b45309;
+    --prom: #1d4ed8;
+    --mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px;
+    background: #f1f5f9;
+    color: var(--ink);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 44px 52px;
+    border-radius: 10px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, .08);
+  }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 24px; }
+  h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.2; }
+  .subtitle { color: var(--muted); font-size: 14px; }
+  h2 { margin: 28px 0 10px; font-size: 18px; border-bottom: 1px solid var(--line); padding-bottom: 4px; color: var(--ink); }
+  p { margin: 0 0 12px; }
+  ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 5px; }
+  code { font-family: var(--mono); font-size: 13px; background: var(--soft); padding: 1px 5px; border-radius: 4px; border: 1px solid #e5e7eb; }
+  pre {
+    background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; font: 13px/1.45 var(--mono); margin: 12px 0 16px;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 13.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 700; }
+  .num { text-align: right; font-family: var(--mono); }
+  .callout {
+    background: #f0fdfa; border-left: 4px solid var(--accent);
+    padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 14px 0 18px;
+  }
+  .formula {
+    text-align: center; font-family: var(--mono); font-size: 16px; font-weight: 700;
+    background: var(--soft); border: 1px solid var(--line); border-radius: 6px;
+    padding: 10px; margin: 12px 0;
+  }
+  .qa { margin-bottom: 12px; }
+  .qa strong { display: block; color: var(--ink); margin-bottom: 2px; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 700; font-family: var(--mono); }
+  .b-vip { background: #fef3c7; color: var(--vip); }
+  .b-std { background: #ccfbf1; color: var(--accent); }
+  .b-prom { background: #dbeafe; color: var(--prom); }
+  .print-btn {
+    float: right; padding: 7px 14px; border: 1px solid var(--ink); border-radius: 6px;
+    background: var(--ink); color: #fff; font-weight: 600; cursor: pointer; font-size: 13px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page { box-shadow: none; padding: 0; max-width: none; }
+    .print-btn { display: none; }
+    h2 { page-break-after: avoid; }
+    table, .callout, .qa { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<article class="page">
+  <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+  <header>
+    <h1>SLA Scheduler for Banking &amp; Fintech Transactions in Sri Lanka</h1>
+    <div class="subtitle">
+      <strong>Architectural Scope:</strong> Stateless Payment Switch / Ingress Gateway Layer (fronting CBS &amp; LankaPay) &nbsp;·&nbsp;
+      <strong>Core Guarantee:</strong> Strict O(1) Zero-Allocation Hot Path &amp; Bounded Wait
+    </div>
+  </header>
+
+  <h2>1. Problem &amp; Architectural Placement</h2>
+  <p>
+    Digital payment traffic in Sri Lanka arrives in sharp waves—Avurudu retail surges, month-end salary days, and merchant promos—while downstream <strong>Core Banking Systems (CBS)</strong> and interbank settlement rails (<strong>LankaPay CEFT / JustPay / LankaQR</strong>) process requests at a bounded rate.
+  </p>
+  <pre>Mobile Apps (FriMi / Genie / Bank Apps) &amp; POS Terminals
+                        │
+                        ▼
+   ┌──────────────────────────────────────────┐
+   │  Stateless Payment Switch SLA Scheduler  │  &lt;-- Fixed in-memory arena
+   │  (Gate -&gt; Queues -&gt; Wheel -&gt; 3:1 WRR)    │      No debit occurs here
+   └──────────────────────────────────────────┘
+                        │  Dispatched at CBS rate
+                        ▼
+   Core Banking System (CBS) / LankaPay Rails    &lt;-- ACID, WAL, fraud, ledger</pre>
+  <div class="callout">
+    <strong>Why this layer matters:</strong> Requests refused at the switch door fail fast (<em>"Busy, try again"</em>) <strong>before any account is debited</strong>. Durability (WAL/DB commits), idempotency keys, and fraud rules execute downstream once a request is dispatched to the CBS.
+  </div>
+
+  <h2>2. Priority Tiers (Sri Lankan Payment Rails)</h2>
+  <table>
+    <thead>
+      <tr><th>Tier</th><th>Representative Traffic</th><th>Policy</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="badge b-vip">VIP</span></td>
+        <td>Live interactive &amp; cut-off payments: <strong>LankaQR / POS checkouts</strong>, <strong>CEFT real-time transfers</strong>, <strong>RTGS cut-off legs</strong></td>
+        <td>Tight SLA; reserved final 20% arena headroom; receives <strong>3 of every 4</strong> dispatches under contention.</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-std">Standard</span></td>
+        <td>Deferrable / background traffic: <strong>SLIPS batch legs</strong>, <strong>utility bills</strong>, <strong>standing orders</strong>, <strong>statement lookups</strong></td>
+        <td>Shed at &ge;80% occupancy before debit; moves to <strong>Promoted</strong> when soft-SLA expires.</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-prom">Promoted</span></td>
+        <td>Overdue Standard transactions</td>
+        <td>Guaranteed <strong>1 of every 4</strong> dispatches under contention (prevents starvation).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3. Four Cooperating O(1) Data Structures</h2>
+  <ol>
+    <li><strong>Fixed Memory Arena + 80% Admission Gate (<code>MemoryArena.hpp</code>):</strong> Pre-allocates <em>N</em> contiguous <code>Payment</code> slots (40 in demo; 50,000+ in benchmarks). O(1) free-list stack allocation with zero heap allocations on the hot path, plus exact integer 80% admission gate (<code>used * 5 &gt;= N * 4</code>).</li>
+    <li><strong>Index-Based Intrusive FIFO Queues (<code>PaymentQueue.hpp</code>):</strong> Three tier queues embedding <code>qPrev</code> and <code>qNext</code> directly inside each arena slot (sentinel <code>-1</code>). Zero raw pointers, zero <code>std::list</code> node allocations, and true O(1) unlinking on SLA promotion.</li>
+    <li><strong>Hashed Circular Timing Wheel (<code>TimingWheel.hpp</code>):</strong> <em>W</em> circular buckets (10 in demo), each an index-based intrusive doubly-linked list (<code>wPrev</code> / <code>wNext</code>). O(1) schedule and timer removal on dispatch, multi-round carry for long SLAs, and O(<em>k</em>) single-bucket tick expiry.</li>
+    <li><strong>3:1 Weighted Round-Robin Dispatcher (<code>SlaScheduler.hpp</code>):</strong> Single <code>credit</code> counter (0..3) serves 3 VIP then 1 Promoted under contention; drains freely when uncontended.</li>
+  </ol>
+
+  <h2>4. Time &amp; Space Complexity</h2>
+  <table>
+    <thead>
+      <tr><th>Operation</th><th>Data Structure / Algorithm</th><th>Time</th><th>Space</th><th>Why Not the Alternative?</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Admission gate check</td><td><code>used * 5 &gt;= N * 4</code></td><td><code>O(1)</code></td><td><code>O(1)</code></td><td>No queue scan required</td></tr>
+      <tr><td>Allocate / Free slot</td><td><code>freeStack</code> pop / push</td><td><code>O(1)</code></td><td><code>O(N)</code> total</td><td><code>new/malloc</code> fragments heap &amp; adds jitter</td></tr>
+      <tr><td>Enqueue / Dequeue</td><td>Intrusive doubly-linked FIFO</td><td><code>O(1)</code></td><td><code>O(1)</code>/slot</td><td>3 tier queues avoid an O(log N) heap</td></tr>
+      <tr><td>Promote expired Standard</td><td>Intrusive <code>unlink(idx)</code></td><td><code>O(1)</code></td><td><code>O(1)</code></td><td><code>std::list::remove()</code> is O(N)</td></tr>
+      <tr><td>Schedule / Remove timer</td><td>Timing wheel intrusive bucket</td><td><code>O(1)</code></td><td><code>O(W)</code></td><td>Min-heap is O(log N) &amp; lacks O(1) delete</td></tr>
+      <tr><td>Expire deadlines / tick</td><td>Walk active <code>buckets[cursor]</code></td><td><code>O(k)</code> (amort. O(1))</td><td><code>O(1)</code> extra</td><td>Full-arena scan is O(N) per tick</td></tr>
+      <tr><td>Pick next dispatch</td><td>3:1 WRR <code>credit</code> counter</td><td><code>O(1)</code></td><td><code>O(1)</code></td><td>Strict priority starves Standard</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5. Bounded-Wait Proof</h2>
+  <p>
+    For an admitted <code>Standard</code> transaction with soft-SLA <em>S</em> ticks and <em>p</em> requests ahead of it in <code>Promoted</code> upon expiry, at least 1 <code>Promoted</code> transaction dispatches every 4 ticks under continuous <code>VIP</code> load (at 1 dispatch/tick):
+  </p>
+  <div class="formula">W<sub>max</sub> &le; S + 4 &times; (p + 1)</div>
+  <p>
+    Example: with <em>S</em> = 10 ticks and <em>p</em> = 2 requests ahead of it, dispatch is mathematically guaranteed within <code>10 + 4(3) = 22</code> ticks—even under an endless stream of VIP checkouts.
+  </p>
+
+  <h2>6. Empirical Scalability Benchmark (C++17, -O2)</h2>
+  <p>Measured via <code>./sla_scheduler --bench</code> (500 middle-of-queue SLA promotions at 70% arena occupancy):</p>
+  <table>
+    <thead>
+      <tr><th class="num">Arena N</th><th class="num">Active (70%)</th><th class="num">Intrusive O(1) ns/op</th><th class="num">std::list::remove O(N) ns/op</th><th class="num">Speedup</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">100</td><td class="num">70</td><td class="num">58.1</td><td class="num">76.1</td><td class="num"><strong>1.3x</strong></td></tr>
+      <tr><td class="num">1,000</td><td class="num">700</td><td class="num">58.8</td><td class="num">503.4</td><td class="num"><strong>8.6x</strong></td></tr>
+      <tr><td class="num">10,000</td><td class="num">7,000</td><td class="num">53.3</td><td class="num">6,324.0</td><td class="num"><strong>118.6x</strong></td></tr>
+      <tr><td class="num">50,000</td><td class="num">35,000</td><td class="num">55.3</td><td class="num">33,548.0</td><td class="num"><strong>606.4x</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h2>7. Viva Defense Q&amp;A</h2>
+  <div class="qa">
+    <strong>1. Why a Hashed Timing Wheel instead of a Min-Heap?</strong>
+    A Min-Heap costs O(log N) per insert/extract and cannot remove an arbitrary timer in O(1) when a transaction dispatches early. A Timing Wheel with intrusive buckets gives O(1) insert, O(1) removal, and amortized O(1) tick expiry.
+  </div>
+  <div class="qa">
+    <strong>2. Why index-based intrusive lists instead of <code>std::list</code> or raw pointers?</strong>
+    <code>std::list</code> allocates per node on the heap and <code>remove()</code> is O(N) (606x slower at N=50,000). Integer slot indices inside the arena give true O(1) unlinking with zero heap allocations and no dangling pointers.
+  </div>
+  <div class="qa">
+    <strong>3. Where are ACID durability, idempotency, and fraud checks?</strong>
+    Downstream in the CBS and gateway services. This scheduler is strictly the stateless ingress switch layer that bounds in-flight load and sheds excess traffic <em>before</em> any account is debited.
+  </div>
+  <div class="qa">
+    <strong>4. Why are LankaQR/CEFT in VIP and SLIPS/Bills in Standard?</strong>
+    A customer standing at a checkout counter scanning LankaQR has a strict 5–10s interactive SLA; SLIPS batch legs, scheduled bills, and statement queries are deferrable background workloads protected by the 1-in-4 Promoted lane.
+  </div>
+  <div class="qa">
+    <strong>5. What if many timers collide in one Timing Wheel bucket?</strong>
+    A single tick costs O(k) for that bucket. Sizing W appropriately spreads deadlines so expected k &asymp; N/W; for wide multi-hour ranges, a hierarchical timing wheel cascades buckets without inflating W.
+  </div>
+</article>
+</body>
+</html>

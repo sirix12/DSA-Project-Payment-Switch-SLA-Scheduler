@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f59e0b' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2314b8a6'/%3E%3C/svg%3E">
+<title>Payment Switch SLA Scheduler — Sri Lanka Banking &amp; Fintech</title>
+<style>
+/* =========================================================================
+   Single-screen high-contrast light dashboard for live viva demonstrations.
+   Desktop (>= 1100px x 640px): locked to 100vh with zero page scrolling.
+   ========================================================================= */
+:root {
+  --bg: #eef2f6;
+  --panel: #ffffff;
+  --soft: #f6f8fb;
+  --line: #d3dce6;
+  --line-strong: #b8c5d4;
+  --text: #0f172a;
+  --muted: #475569;
+
+  --vip: #b45309;
+  --vip-soft: #fef3c7;
+  --vip-border: #eab354;
+
+  --std: #0f766e;
+  --std-soft: #dff7f2;
+  --std-border: #7fd0c4;
+
+  --prom: #1d4ed8;
+  --prom-soft: #e4edff;
+  --prom-border: #93b4f8;
+
+  --breach: #b91c1c;
+  --ok: #15803d;
+
+  --mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Timing wheel SVG palette */
+  --wheel-hub: #ffffff;
+  --wheel-active: #fde68a;
+  --wheel-active-stroke: #b45309;
+  --wheel-vip-fill: #fef3c7;
+  --wheel-vip-stroke: #d97706;
+  --wheel-std-fill: #d1fae5;
+  --wheel-std-stroke: #059669;
+  --wheel-mixed-fill: #e0e7ff;
+  --wheel-mixed-stroke: #4f46e5;
+  --wheel-empty-fill: #f8fafc;
+  --wheel-empty-stroke: #cbd5e1;
+  --wheel-text: #1e293b;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13.5px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, dl, dd, dt { margin: 0; }
+button, select { font: inherit; }
+:focus-visible { outline: 2.5px solid var(--prom); outline-offset: 2px; }
+[hidden] { display: none !important; }
+::selection { background: #dbeafe; color: var(--text); }
+* { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+
+/* ---------- Page Frame ---------- */
+.app {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 10px;
+  min-height: 100vh;
+}
+
+/* ---------- Single-Row Topbar ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px 10px;
+  padding: 6px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 44px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.brand h1 {
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.brand-sub {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.ctl-sep { width: 1px; height: 18px; background: var(--line); margin: 0 2px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, transform .08s;
+  white-space: nowrap;
+}
+.btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+.btn:active { transform: translateY(0.5px); }
+.btn.primary { background: var(--text); border-color: var(--text); color: #fff; }
+.btn.primary:hover { background: #1e293b; }
+.btn.vip { background: var(--vip-soft); border-color: var(--vip-border); color: #7c2d12; }
+.btn.vip:hover { background: #fde68a; }
+.btn.std { background: var(--std-soft); border-color: var(--std-border); color: #115e59; }
+.btn.std:hover { background: #c5f1e8; }
+.btn.preset { background: #eff6ff; border-color: var(--prom-border); color: #1e3a8a; }
+.btn.preset:hover { background: #dbeafe; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { background: #f1f5f9; color: var(--text); }
+
+.select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.switch input { width: 13px; height: 13px; margin: 0; accent-color: var(--std); }
+
+/* ---------- Live Metrics Strip ---------- */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.metric {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.m-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.m-value {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#mDispatched { color: var(--ok); }
+#mPromoted   { color: var(--prom); }
+#mBreaches   { color: var(--muted); }
+#mBreaches.alert { color: var(--breach); }
+#mRejects    { color: var(--muted); }
+#mRejects.alert  { color: var(--breach); }
+#mStdWait    { color: var(--std); }
+
+/* ---------- Main 5-Panel Single-Screen Grid ---------- */
+.main {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1.02fr) minmax(0, 1.18fr);
+  grid-template-rows: minmax(0, 3.2fr) minmax(0, 1.8fr);
+  grid-template-areas:
+    "arena wheel  queues"
+    "disp  engine engine";
+  min-height: 0;
+}
+.arena      { grid-area: arena; }
+.wheel      { grid-area: wheel; }
+.queues     { grid-area: queues; }
+.dispatcher { grid-area: disp; }
+.engine     { grid-area: engine; }
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.panel-head h2 {
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text);
+  white-space: nowrap;
+}
+.tag {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sub-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  flex: none;
+}
+.q-empty { color: #94a3b8; font-family: var(--mono); font-size: 12px; }
+
+/* ---------- 1. Memory Arena + 80% Gate ---------- */
+.slots {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d5dde7;
+  border-radius: 5px;
+  background: var(--soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  transition: background .15s, border-color .15s;
+}
+.slot.vip-zone {
+  border-style: dashed;
+  border-color: var(--vip-border);
+  background: #fffbeb;
+}
+.slot.vip      { background: var(--vip); border: 1px solid var(--vip); }
+.slot.std      { background: var(--std); border: 1px solid var(--std); }
+.slot.promoted { background: var(--prom); border: 1px solid var(--prom); }
+
+.meter-wrap {
+  position: relative;
+  flex: none;
+  height: 9px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: visible;
+}
+.meter-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--std);
+  transition: width .2s ease-out, background .2s;
+}
+.meter-mark {
+  position: absolute;
+  left: 80%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--vip);
+  border-radius: 1px;
+}
+.arena-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+#arenaUsed { font-weight: 700; }
+.gate { font-weight: 700; color: var(--std); }
+.gate.closed { color: var(--vip); }
+.gate.full { color: var(--breach); }
+
+.stack-chips { display: flex; flex-wrap: nowrap; overflow: hidden; gap: 4px; flex: none; }
+.schip {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.schip.top   { background: var(--text); border-color: var(--text); color: #fff; }
+.schip.more  { border-style: dashed; background: transparent; color: var(--muted); }
+.schip.empty { border-style: dashed; color: var(--breach); }
+
+/* ---------- 2. Timing Wheel ---------- */
+.wheel-svg {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wheel-svg svg {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+}
+.wheel-meta {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.wheel-meta div {
+  padding: 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--soft);
+  text-align: center;
+}
+.wheel-meta dt {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.wheel-meta dd {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 3. Intrusive FIFO Tier Queues ---------- */
+.qcard {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.q-vip  { border-color: var(--vip-border); background: #fffcf5; }
+.q-std  { border-color: var(--std-border); background: #f4fcfa; }
+.q-prom { border-color: var(--prom-border); background: #f5f8ff; }
+
+.qhead { display: flex; align-items: center; gap: 6px; flex: none; }
+.qdot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.q-vip .qdot  { background: var(--vip); }
+.q-std .qdot  { background: var(--std); }
+.q-prom .qdot { background: var(--prom); }
+.qhead h3 { font-size: 12.5px; font-weight: 700; }
+.qhead .qsub { font-size: 11px; color: var(--muted); }
+.qcount {
+  margin-left: auto;
+  min-width: 26px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.q-vip .qcount  { background: var(--vip); }
+.q-std .qcount  { background: var(--std); }
+.q-prom .qcount { background: var(--prom); }
+
+.qchips {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+  overflow: hidden;
+}
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #fff;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.chip .remain { font-weight: 500; font-size: 10px; opacity: .85; }
+.q-vip .chip  { border-color: var(--vip-border); background: var(--vip-soft); color: #7c2d12; }
+.q-vip .chip.head  { background: var(--vip); border-color: var(--vip); color: #fff; }
+.q-std .chip  { border-color: var(--std-border); background: var(--std-soft); color: #115e59; }
+.q-std .chip.head  { background: var(--std); border-color: var(--std); color: #fff; }
+.q-prom .chip { border-color: var(--prom-border); background: var(--prom-soft); color: #1e3a8a; }
+.q-prom .chip.head { background: var(--prom); border-color: var(--prom); color: #fff; }
+.chip.more { border-style: dashed; background: transparent; color: var(--muted); }
+
+/* ---------- 4. 3:1 Weighted Round-Robin Dispatcher ---------- */
+.ratio { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: none; }
+.r-cell {
+  height: 30px;
+  border-radius: 6px;
+  border: 1.5px solid transparent;
+  outline: 2.5px solid transparent;
+  outline-offset: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  transition: background .15s, color .15s, border-color .15s, outline-color .15s, transform .12s;
+}
+.r-cell.v { background: var(--vip); border-color: var(--vip); }
+.r-cell.p { background: var(--prom); border-color: var(--prom); }
+/* High-contrast tinted inactive pills during free drain (no washed-out opacity) */
+.ratio.nocontention .r-cell.v {
+  background: var(--vip-soft);
+  border-color: var(--vip-border);
+  color: #7c2d12;
+}
+.ratio.nocontention .r-cell.p {
+  background: var(--prom-soft);
+  border-color: var(--prom-border);
+  color: #1e3a8a;
+}
+.r-cell.active { outline-color: var(--text); transform: scale(1.03); }
+
+.disp-state { display: flex; align-items: center; gap: 8px; flex: none; }
+.pill {
+  padding: 2px 9px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.pill.on  { color: #7c2d12; border-color: var(--vip-border); background: var(--vip-soft); }
+.pill.off { color: #115e59; border-color: var(--std-border); background: var(--std-soft); }
+.disp-last {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.wrr-rule {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.wrr-rule strong { color: var(--text); }
+
+.disp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: auto;
+}
+.disp-stats div {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--soft);
+  text-align: center;
+}
+.disp-stats dt {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+.disp-stats dd {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 5. Dispatch Output (to CBS / LankaPay) ---------- */
+.engine-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  flex: none;
+}
+.engine-big { display: flex; align-items: baseline; gap: 6px; flex: none; }
+.num-out {
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+}
+.unit { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+.latest-out {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.latest-out strong { color: var(--text); }
+
+.conveyor {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 5px;
+  overflow-y: auto;
+}
+.echip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.echip .erail { font-size: 11px; font-weight: 600; opacity: .88; }
+.echip .et    { font-size: 10.5px; font-weight: 500; opacity: .78; }
+.echip.vip  { background: var(--vip-soft); border-color: var(--vip-border); color: #7c2d12; }
+.echip.prom { background: var(--prom-soft); border-color: var(--prom-border); color: #1e3a8a; }
+.echip.std  { background: var(--std-soft); border-color: var(--std-border); color: #115e59; }
+
+.inline-legend {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 5px;
+  border-top: 1px solid #eef2f6;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  flex: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lg { display: inline-flex; align-items: center; gap: 4px; }
+.sw { width: 9px; height: 9px; border-radius: 2.5px; flex: none; }
+.sw.vip  { background: var(--vip); }
+.sw.std  { background: var(--std); }
+.sw.prom { background: var(--prom); }
+.sw.gate { background: #fffbeb; border: 1.5px dashed var(--vip-border); }
+.sw.free { background: var(--soft); border: 1px solid var(--line); }
+
+.kbd-hint {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--soft);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+/* ---------- Event Log Drawer ---------- */
+.log-btn .count {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--text);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.log-btn[aria-expanded="true"] { background: var(--text); border-color: var(--text); color: #fff; }
+.log-btn[aria-expanded="true"] .count { background: #fff; color: var(--text); }
+
+.log-backdrop {
+  position: fixed; inset: 0; z-index: 45;
+  background: rgba(15, 23, 42, .32);
+  opacity: 0; pointer-events: none;
+  transition: opacity .18s ease;
+}
+.log-backdrop.open { opacity: 1; pointer-events: auto; }
+.log-drawer {
+  position: fixed; top: 8px; right: 8px; bottom: 8px; z-index: 50;
+  width: min(400px, calc(100vw - 16px));
+  box-shadow: 0 12px 36px rgba(15, 23, 42, .2);
+  transform: translateX(calc(100% + 16px));
+  transition: transform .18s ease-out;
+}
+.log-drawer.open { transform: none; }
+.log { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.log-row {
+  display: grid;
+  grid-template-columns: 36px 8px minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #eef2f6;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.log-row .lt  { color: var(--muted); }
+.log-row .dot { width: 8px; height: 8px; margin-top: 4px; border-radius: 50%; background: var(--muted); }
+.log-row.alloc .dot    { background: var(--std); }
+.log-row.promote .dot  { background: var(--prom); }
+.log-row.dispatch .dot { background: var(--ok); }
+.log-row.breach .dot, .log-row.reject .dot { background: var(--breach); }
+
+/* ---------- Tooltip ---------- */
+.data-tip {
+  position: fixed; z-index: 9999;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 9px 11px;
+  background: #0f172a; color: #e2e8f0;
+  border-radius: 8px;
+  font-size: 12.5px; line-height: 1.45;
+  pointer-events: none;
+  opacity: 0; transition: opacity .12s;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .25);
+}
+.data-tip.show { opacity: 1; }
+.data-tip .tip-head { display: block; margin-bottom: 2px; font-weight: 700; color: #fbbf24; }
+
+/* ---------- Desktop Single-Screen Lock (Zero Page Scroll) ---------- */
+@media (min-width: 1100px) and (min-height: 640px) {
+  html, body { height: 100%; overflow: hidden; }
+  .app { height: 100vh; min-height: 0; overflow: hidden; }
+}
+
+/* ---------- Narrow / Mobile Fallback ---------- */
+@media (max-width: 1240px) {
+  .brand-sub { display: none; }
+}
+@media (max-width: 1099px), (max-height: 639px) {
+  .topbar { flex-wrap: wrap; }
+  .controls { flex-wrap: wrap; }
+  .main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-template-areas:
+      "arena  wheel"
+      "queues queues"
+      "disp   engine";
+  }
+  .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wheel-svg { height: 240px; flex: none; }
+  .slots { flex: none; grid-auto-rows: 28px; }
+  .qcard { flex: none; min-height: 76px; }
+  .panel { overflow: visible; }
+  .inline-legend { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .main { grid-template-columns: 1fr; grid-template-areas: "arena" "wheel" "queues" "disp" "engine"; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .controls { margin-left: 0; }
+  .kbd-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>Payment Switch SLA</h1>
+      <span class="brand-sub" id="brandSub">t0 · 0 admitted</span>
+    </div>
+    <div class="controls">
+      <button id="runBtn" class="btn primary" type="button" aria-pressed="true">Pause</button>
+      <button id="stepBtn" class="btn" type="button" title="Step. Advance exactly 1 clock tick (Shortcut: Right Arrow).">Step</button>
+      <select id="speedSel" class="select" aria-label="Simulation speed">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+      <label class="switch" for="autoChk" title="Auto Traffic. Continuously generates Sri Lankan payment traffic each tick."><input type="checkbox" id="autoChk" checked> Auto</label>
+      <span class="ctl-sep" aria-hidden="true"></span>
+      <button id="injectVip" class="btn vip" type="button" title="VIP. Live interactive checkout (LankaQR, POS tap, or instant CEFT).">+ VIP</button>
+      <button id="injectStd" class="btn std" type="button" title="Standard. Deferrable transaction (SLIPS batch leg, utility bill, or statement).">+ Std</button>
+      <button id="injectLong" class="btn" type="button" title="Long SLA. Injects an 85-tick deadline to demonstrate multi-round wheel carry.">+ Long</button>
+      <span class="ctl-sep" aria-hidden="true"></span>
+      <button id="demoWrrBtn" class="btn preset" type="button" title="Demo 1: 3:1 Contention. Resets and loads 4 VIP + 3 short-SLA Standard requests so you can step through V, V, V, P, V, P, P live.">Demo: 3:1 WRR</button>
+      <button id="demoGateBtn" class="btn preset" type="button" title="Demo 2: 80% Gate. Fills 32/40 slots with Standard traffic to show the Standard gate closing while VIP headroom stays open.">Demo: 80% Gate</button>
+      <button id="resetBtn" class="btn ghost" type="button">Reset</button>
+      <button id="logToggle" class="btn log-btn" type="button" aria-expanded="false" aria-controls="logDrawer">Log <span class="count" id="logTag">0</span></button>
+    </div>
+  </header>
+
+  <section class="metrics" aria-label="Live metrics">
+    <div class="metric" title="Tick. Current discrete clock tick of the payment switch."><span class="m-label">Tick</span><span class="m-value" id="mTick">0</span></div>
+    <div class="metric" title="Dispatched. Total transactions forwarded to the Core Banking System / LankaPay."><span class="m-label">Dispatched</span><span class="m-value" id="mDispatched">0</span></div>
+    <div class="metric" title="Promoted. Standard transactions moved to Promoted after their soft-SLA expired."><span class="m-label">Promoted</span><span class="m-value" id="mPromoted">0</span></div>
+    <div class="metric" title="VIP Breaches. VIP transactions that passed their SLA deadline before dispatch (remain at VIP front)."><span class="m-label">VIP Breaches</span><span class="m-value" id="mBreaches">0</span></div>
+    <div class="metric" title="Rejected. Transactions shed at the switch door before any debit (80% Standard gate or 100% full arena)."><span class="m-label">Rejected</span><span class="m-value" id="mRejects">0</span></div>
+    <div class="metric" title="Max Std Wait. Longest observed wait of any dispatched Standard transaction (bounded by SLA + 4(p+1))."><span class="m-label">Max Std Wait</span><span class="m-value" id="mStdWait">0t</span></div>
+  </section>
+
+  <main class="main">
+
+    <!-- Pillar 1: Fixed Memory Arena + 80% Admission Gate -->
+    <section class="panel arena" title="Pillar 1 — Memory Arena. Fixed 40-slot pool with O(1) free-list stack. Slots 32–39 (dashed amber) are reserved VIP headroom once occupancy reaches 80%.">
+      <div class="panel-head"><h2>1. Memory Arena &amp; 80% Gate</h2><span class="tag" id="arenaTag">40 free</span></div>
+      <div class="slots" id="arenaSlots" aria-hidden="true"></div>
+      <div class="meter-wrap" aria-hidden="true">
+        <i class="meter-fill" id="arenaBar"></i>
+        <span class="meter-mark" title="80% Standard Gate Threshold (32 / 40 slots)"></span>
+      </div>
+      <div class="arena-line"><span id="arenaUsed">0 / 40 used (0%)</span><span class="gate" id="arenaGate">std gate open</span></div>
+      <div class="sub-head"><span>Free-list stack (slot indices)</span><span id="freeTop">top s0</span></div>
+      <div class="stack-chips" id="freeStack"></div>
+    </section>
+
+    <!-- Pillar 2: Hashed Circular Timing Wheel -->
+    <section class="panel wheel" title="Pillar 2 — Hashed Timing Wheel. 10 circular buckets with intrusive lists. Amber pointer marks the active cursor bucket; red outer dot marks multi-round carry.">
+      <div class="panel-head"><h2>2. Hashed Timing Wheel</h2><span class="tag">10 buckets · O(1)</span></div>
+      <div class="wheel-svg" id="wheelSvg"></div>
+      <dl class="wheel-meta">
+        <div><dt>Cursor</dt><dd id="wheelCursor">0</dd></div>
+        <div><dt>In Wheel</dt><dd id="wheelQueued">0</dd></div>
+        <div><dt>Occupied</dt><dd id="wheelOccupied">0</dd></div>
+        <div><dt>Rounds</dt><dd id="wheelRounds">0</dd></div>
+        <div><dt>Next Due</dt><dd id="wheelNext">—</dd></div>
+      </dl>
+    </section>
+
+    <!-- Pillar 3: Three Intrusive FIFO Tier Queues -->
+    <section class="panel queues" title="Pillar 3 — Intrusive Tier Queues. Three O(1) FIFO queues embedded in arena slots. Expired Standard items unlink in O(1) and join Promoted.">
+      <div class="panel-head"><h2>3. Intrusive FIFO Queues</h2><span class="tag">head → tail · O(1)</span></div>
+      <article class="qcard q-vip" title="VIP Queue. Live interactive checkouts (LankaQR, POS, CEFT). Gets 3 of 4 dispatches under contention.">
+        <div class="qhead"><i class="qdot"></i><h3>VIP</h3><span class="qsub">LankaQR · POS · CEFT</span><span class="qcount" id="vipCount">0</span></div>
+        <div class="qchips" id="vipChips"></div>
+      </article>
+      <article class="qcard q-std" title="Standard Queue. Deferrable traffic (SLIPS, Utility Bills, Statements). Promotes to Promoted when soft-SLA expires.">
+        <div class="qhead"><i class="qdot"></i><h3>Standard</h3><span class="qsub">SLIPS · Bills · Stmt</span><span class="qcount" id="stdCount">0</span></div>
+        <div class="qchips" id="stdChips"></div>
+      </article>
+      <article class="qcard q-prom" title="Promoted Queue. Overdue Standard transactions guaranteed 1 of every 4 dispatches under contention.">
+        <div class="qhead"><i class="qdot"></i><h3>Promoted</h3><span class="qsub">Anti-starvation (1 in 4)</span><span class="qcount" id="promotedCount">0</span></div>
+        <div class="qchips" id="promotedChips"></div>
+      </article>
+    </section>
+
+    <!-- Pillar 4: 3:1 Weighted Round-Robin Dispatcher -->
+    <section class="panel dispatcher" title="Pillar 4 — 3:1 Weighted Round-Robin. Under contention (VIP + Promoted both waiting), serves 3 VIP then 1 Promoted using a single O(1) credit counter.">
+      <div class="panel-head"><h2>4. Weighted RR (3:1)</h2><span class="tag">O(1) counter</span></div>
+      <div class="ratio" id="ratioTrack" aria-hidden="true">
+        <span class="r-cell v">V</span><span class="r-cell v">V</span><span class="r-cell v">V</span><span class="r-cell p">P</span>
+      </div>
+      <div class="disp-state">
+        <span class="pill off" id="contentionPill">free drain</span>
+        <span class="disp-last" id="creditNow">credit 0 / 3</span>
+      </div>
+      <div class="wrr-rule">
+        <span>Bounded wait</span>
+        <strong>W &le; SLA + 4(p + 1)</strong>
+      </div>
+      <dl class="disp-stats">
+        <div><dt>VIP Out</dt><dd id="vipServed">0</dd></div>
+        <div><dt>Prom Out</dt><dd id="promServed">0</dd></div>
+        <div><dt>Ratio</dt><dd id="ratioNow">—</dd></div>
+      </dl>
+    </section>
+
+    <!-- Output Stream: Dispatched to CBS / LankaPay -->
+    <section class="panel engine" title="CBS / LankaPay Output. Transactions forwarded downstream in exact dispatch order (newest first).">
+      <div class="panel-head"><h2>Dispatch Output → CBS / LankaPay</h2><span class="tag" id="engineTag">0 out</span></div>
+      <div class="engine-bar">
+        <div class="engine-big"><span class="num-out" id="engineCount">0</span><span class="unit">dispatched</span></div>
+        <div class="latest-out" id="latestOut">Waiting for first dispatch…</div>
+      </div>
+      <div class="conveyor" id="conveyor"></div>
+      <div class="inline-legend">
+        <span class="lg"><i class="sw vip"></i>VIP</span>
+        <span class="lg"><i class="sw std"></i>Standard</span>
+        <span class="lg"><i class="sw prom"></i>Promoted</span>
+        <span class="lg"><i class="sw gate"></i>20% VIP Reserve</span>
+        <span class="lg"><i class="sw free"></i>Free</span>
+        <span class="kbd-hint"><kbd>Space</kbd> Pause/Run · <kbd>Right</kbd> Step</span>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="log-backdrop" id="logBackdrop" aria-hidden="true"></div>
+<aside class="panel log-drawer" id="logDrawer" aria-label="Event log">
+  <div class="panel-head"><h2>Event Audit Log</h2><span class="tag">newest first</span><button id="logClose" class="btn ghost" type="button" aria-label="Close log">✕</button></div>
+  <ol class="log" id="logList"></ol>
+</aside>
+
+<script>
+(function () {
+  'use strict';
+
+  var W = 10;
+  var ARENA_CAP = 40;
+  var LOG_MAX = 80;
+  var DISPATCH_BUDGET = 1;
+  var QUEUE_SHOW = 6; // Fits cleanly in 2 rows + "+N" pill at both 1280x720 and 1440x900
+
+  function el(id) { return document.getElementById(id); }
+  function rand(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  var state = {
+    tick: 0,
+    cursor: 0,
+    running: true,
+    speed: 1,
+    auto: true,
+    arenaFree: [],
+    slots: new Array(ARENA_CAP).fill(null),
+    wheel: [],
+    queues: {
+      vip: { head: null, tail: null, size: 0 },
+      std: { head: null, tail: null, size: 0 },
+      promoted: { head: null, tail: null, size: 0 }
+    },
+    credit: 0,
+    nextId: 8801,
+    log: [],
+    recentDispatches: [],
+    stats: {
+      allocated: 0, dispatched: 0, vipDispatched: 0, promDispatched: 0,
+      promoted: 0, breaches: 0, rejects: 0, maxStdWait: 0
+    },
+    timer: null
+  };
+
+  /* ---------- O(1) Intrusive Queue Helpers ---------- */
+  function enqueue(name, node) {
+    var q = state.queues[name];
+    node.queue = name;
+    node.qPrev = q.tail;
+    node.qNext = null;
+    if (q.tail) q.tail.qNext = node; else q.head = node;
+    q.tail = node;
+    q.size += 1;
+  }
+
+  function unlinkQueue(node) {
+    if (!node.queue) return;
+    var q = state.queues[node.queue];
+    if (node.qPrev) node.qPrev.qNext = node.qNext; else q.head = node.qNext;
+    if (node.qNext) node.qNext.qPrev = node.qPrev; else q.tail = node.qPrev;
+    node.qPrev = null;
+    node.qNext = null;
+    node.queue = null;
+    q.size = Math.max(0, q.size - 1);
+  }
+
+  /* ---------- O(1) Intrusive Timing Wheel Helpers ---------- */
+  function wheelInsert(node) {
+    var b = state.wheel[node.wheelSlot];
+    node.wPrev = b.tail;
+    node.wNext = null;
+    if (b.tail) b.tail.wNext = node; else b.head = node;
+    b.tail = node;
+    node.inWheel = true;
+  }
+
+  function wheelUnlink(node) {
+    if (!node.inWheel) return;
+    var b = state.wheel[node.wheelSlot];
+    if (node.wPrev) node.wPrev.wNext = node.wNext; else b.head = node.wNext;
+    if (node.wNext) node.wNext.wPrev = node.wPrev; else b.tail = node.wPrev;
+    node.wPrev = null;
+    node.wNext = null;
+    node.inWheel = false;
+  }
+
+  function pushLog(type, message) {
+    state.log.unshift({ type: type, message: message, tick: state.tick });
+    if (state.log.length > LOG_MAX) state.log.pop();
+  }
+
+  function occupancy() { return ARENA_CAP - state.arenaFree.length; }
+  function isStdGateClosed() { return occupancy() * 5 >= ARENA_CAP * 4; }
+
+  /* ---------- Core 4-Pillar Scheduler ---------- */
+  function allocate(tier, options) {
+    options = options || {};
+    if (state.arenaFree.length === 0) {
+      state.stats.rejects += 1;
+      pushLog('reject', 'refused · arena full (100% backpressure before debit)');
+      return null;
+    }
+    if (tier === 'std' && isStdGateClosed()) {
+      state.stats.rejects += 1;
+      pushLog('reject', 'refused · std gate closed (' + Math.round(occupancy() / ARENA_CAP * 100) + '% >= 80%)');
+      return null;
+    }
+    var idx = state.arenaFree.pop();
+    var ticks = typeof options.ticks === 'number'
+      ? Math.max(1, options.ticks)
+      : (tier === 'vip' ? rand(4, 10) : rand(6, 14));
+    var rail = options.rail || (tier === 'vip' ? pick(['LankaQR', 'CEFT', 'POS']) : pick(['SLIPS', 'BillPay', 'Stmt']));
+    var slot = (state.cursor + ticks) % W;
+    var node = {
+      idx: idx,
+      id: state.nextId++,
+      tier: tier,
+      rail: rail,
+      deadline: state.tick + ticks,
+      createdTick: state.tick,
+      ticks: ticks,
+      rounds: Math.floor((ticks - 1) / W),
+      wheelSlot: slot,
+      inWheel: false,
+      wPrev: null,
+      wNext: null,
+      queue: null,
+      qPrev: null,
+      qNext: null,
+      breached: false
+    };
+    state.slots[idx] = node;
+    enqueue(tier === 'vip' ? 'vip' : 'std', node);
+    wheelInsert(node);
+    state.stats.allocated += 1;
+    pushLog('alloc', '#' + node.id + ' [' + rail + '] slot s' + idx + ' · +' + ticks + 't');
+    return node;
+  }
+
+  function release(node) {
+    if (node.queue) unlinkQueue(node);
+    if (node.inWheel) wheelUnlink(node);
+    state.slots[node.idx] = null;
+    state.arenaFree.push(node.idx);
+  }
+
+  function expireBucket() {
+    var bucket = state.wheel[state.cursor];
+    var node = bucket.head;
+    while (node) {
+      var next = node.wNext;
+      if (node.rounds > 0) {
+        node.rounds -= 1;
+      } else {
+        wheelUnlink(node);
+        if (node.tier === 'std') {
+          unlinkQueue(node);
+          enqueue('promoted', node);
+          state.stats.promoted += 1;
+          pushLog('promote', '#' + node.id + ' [' + node.rail + '] SLA expired → Promoted');
+        } else if (!node.breached) {
+          node.breached = true;
+          state.stats.breaches += 1;
+          pushLog('breach', '#' + node.id + ' [' + node.rail + '] VIP SLA breach (stays at VIP front)');
+        }
+      }
+      node = next;
+    }
+  }
+
+  function dispatchOne() {
+    var vip = state.queues.vip;
+    var prom = state.queues.promoted;
+    var std = state.queues.std;
+    var contended = vip.size > 0 && prom.size > 0;
+    var name;
+    if (contended) {
+      name = state.credit < 3 ? 'vip' : 'promoted';
+    } else if (vip.size > 0) {
+      name = 'vip';
+    } else if (prom.size > 0) {
+      name = 'promoted';
+    } else if (std.size > 0) {
+      name = 'std';
+    } else {
+      state.credit = 0;
+      return false;
+    }
+    var node = state.queues[name].head;
+    if (!node) return false;
+
+    var wait = state.tick - node.createdTick;
+    if (node.tier === 'std' && wait > state.stats.maxStdWait) state.stats.maxStdWait = wait;
+    release(node);
+
+    state.stats.dispatched += 1;
+    if (name === 'vip') state.stats.vipDispatched += 1;
+    else if (name === 'promoted') state.stats.promDispatched += 1;
+
+    state.credit = contended ? (name === 'vip' ? Math.min(3, state.credit + 1) : 0) : 0;
+
+    state.recentDispatches.unshift({
+      id: node.id, tier: name, rail: node.rail, tick: state.tick, wait: wait
+    });
+    if (state.recentDispatches.length > 36) state.recentDispatches.pop();
+
+    var tag = name === 'vip' ? 'VIP' : name === 'promoted' ? 'PROM' : 'STD';
+    pushLog('dispatch', '#' + node.id + ' [' + tag + ' · ' + node.rail + '] → CBS (wait ' + wait + 't)');
+    return true;
+  }
+
+  function stepTick() {
+    state.tick += 1;
+    state.cursor = (state.cursor + 1) % W;
+    expireBucket();
+    for (var n = 0; n < DISPATCH_BUDGET && dispatchOne(); n += 1) {}
+    if (state.auto) {
+      if (Math.random() < 0.68) allocate(Math.random() < 0.36 ? 'vip' : 'std');
+      if (state.tick % 9 === 0 && Math.random() < 0.45) {
+        for (var i = 0; i < 4; i += 1) allocate(Math.random() < 0.35 ? 'vip' : 'std');
+      }
+    }
+    render();
+  }
+
+  function clearState() {
+    state.tick = 0;
+    state.cursor = 0;
+    state.arenaFree = [];
+    for (var i = ARENA_CAP - 1; i >= 0; i -= 1) state.arenaFree.push(i);
+    state.slots = new Array(ARENA_CAP).fill(null);
+    state.wheel = [];
+    for (var w = 0; w < W; w += 1) state.wheel.push({ head: null, tail: null });
+    state.queues = {
+      vip: { head: null, tail: null, size: 0 },
+      std: { head: null, tail: null, size: 0 },
+      promoted: { head: null, tail: null, size: 0 }
+    };
+    state.credit = 0;
+    state.nextId = 8801;
+    state.log = [];
+    state.recentDispatches = [];
+    state.stats = {
+      allocated: 0, dispatched: 0, vipDispatched: 0, promDispatched: 0,
+      promoted: 0, breaches: 0, rejects: 0, maxStdWait: 0
+    };
+  }
+
+  function seedDefault() {
+    for (var i = 0; i < 3; i += 1) allocate('vip', { ticks: rand(4, 9) });
+    for (var j = 0; j < 5; j += 1) allocate('std', { ticks: rand(6, 14) });
+  }
+
+  /* ---------- Rendering ---------- */
+  function renderMetrics() {
+    el('mTick').textContent = state.tick;
+    el('mDispatched').textContent = state.stats.dispatched;
+    el('mPromoted').textContent = state.stats.promoted;
+    el('mBreaches').textContent = state.stats.breaches;
+    el('mRejects').textContent = state.stats.rejects;
+    el('mStdWait').textContent = state.stats.maxStdWait + 't';
+    el('mBreaches').classList.toggle('alert', state.stats.breaches > 0);
+    el('mRejects').classList.toggle('alert', state.stats.rejects > 0);
+    el('brandSub').textContent = 't' + state.tick + ' · ' + state.stats.allocated + ' admitted';
+  }
+
+  function renderArena() {
+    var free = state.arenaFree.length;
+    var used = ARENA_CAP - free;
+    var pct = used / ARENA_CAP;
+    var pctInt = Math.round(pct * 100);
+    el('arenaTag').textContent = free + ' free';
+    el('arenaUsed').textContent = used + ' / ' + ARENA_CAP + ' used (' + pctInt + '%)';
+
+    var gate = el('arenaGate');
+    if (free === 0) {
+      gate.textContent = '100% full · shed all';
+      gate.className = 'gate full';
+    } else if (isStdGateClosed()) {
+      gate.textContent = 'std gate CLOSED · VIP only';
+      gate.className = 'gate closed';
+    } else {
+      gate.textContent = 'std gate open';
+      gate.className = 'gate';
+    }
+
+    var bar = el('arenaBar');
+    bar.style.width = (pct * 100).toFixed(1) + '%';
+    bar.style.background = free === 0 ? 'var(--breach)' : isStdGateClosed() ? 'var(--vip)' : 'var(--std)';
+
+    var html = '';
+    for (var i = 0; i < ARENA_CAP; i += 1) {
+      var node = state.slots[i];
+      var isVipReserve = i >= 32;
+      if (!node) {
+        html += '<span class="slot' + (isVipReserve ? ' vip-zone' : '') + '" title="Slot s' + i + (isVipReserve ? ' (Reserved VIP headroom)' : '') + ' · free"></span>';
+      } else {
+        var kind = node.queue || (node.tier === 'vip' ? 'vip' : 'std');
+        html += '<span class="slot ' + kind + '" title="Slot s' + i + ' · #' + node.id + ' · ' + node.rail + ' (' + kind + ') · due t' + node.deadline + '">#' + String(node.id).slice(-2) + '</span>';
+      }
+    }
+    el('arenaSlots').innerHTML = html;
+
+    var stack = '';
+    var top = state.arenaFree.length;
+    var shown = Math.min(7, top);
+    for (var k = 0; k < shown; k += 1) {
+      var idx = state.arenaFree[top - 1 - k];
+      stack += '<span class="schip' + (k === 0 ? ' top' : '') + '">s' + idx + '</span>';
+    }
+    if (top > shown) stack += '<span class="schip more">+' + (top - shown) + '</span>';
+    if (!shown) stack = '<span class="schip empty">empty</span>';
+    el('freeStack').innerHTML = stack;
+    el('freeTop').textContent = top ? 'top s' + state.arenaFree[top - 1] : 'empty';
+  }
+
+  function renderWheel() {
+    var parts = [];
+    var occupied = 0, queued = 0, roundNodes = 0;
+    var cx = 160, cy = 160, innerR = 80, outerR = 136, hubR = 48;
+
+    for (var i = 0; i < W; i += 1) {
+      var bucket = state.wheel[i];
+      var count = 0, vipCount = 0, hasRounds = false;
+      var n = bucket.head;
+      while (n) {
+        count += 1;
+        if (n.tier === 'vip') vipCount += 1;
+        if (n.rounds > 0) { hasRounds = true; roundNodes += 1; }
+        n = n.wNext;
+      }
+      if (count > 0) { occupied += 1; queued += count; }
+
+      var startAngle = (i / W) * Math.PI * 2 - Math.PI / 2;
+      var endAngle = ((i + 1) / W) * Math.PI * 2 - Math.PI / 2;
+      var isActive = (i === state.cursor);
+
+      var fill = 'var(--wheel-empty-fill)';
+      var stroke = 'var(--wheel-empty-stroke)';
+      var sw = count > 0 ? 1.8 : 1.2;
+
+      if (count > 0) {
+        if (vipCount > 0 && vipCount >= count * 0.5) {
+          fill = 'var(--wheel-vip-fill)'; stroke = 'var(--wheel-vip-stroke)';
+        } else if (vipCount > 0) {
+          fill = 'var(--wheel-mixed-fill)'; stroke = 'var(--wheel-mixed-stroke)';
+        } else {
+          fill = 'var(--wheel-std-fill)'; stroke = 'var(--wheel-std-stroke)';
+        }
+      }
+      if (isActive) {
+        fill = 'var(--wheel-active)'; stroke = 'var(--wheel-active-stroke)'; sw = 2.6;
+      }
+
+      var gap = 0.025;
+      var ds = startAngle + gap / 2, de = endAngle - gap / 2;
+      var x1 = cx + Math.cos(ds) * innerR, y1 = cy + Math.sin(ds) * innerR;
+      var x2 = cx + Math.cos(de) * innerR, y2 = cy + Math.sin(de) * innerR;
+      var x3 = cx + Math.cos(de) * outerR, y3 = cy + Math.sin(de) * outerR;
+      var x4 = cx + Math.cos(ds) * outerR, y4 = cy + Math.sin(ds) * outerR;
+
+      var pathData = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1)
+        + ' A' + innerR + ' ' + innerR + ' 0 0 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1)
+        + ' L' + x3.toFixed(1) + ' ' + y3.toFixed(1)
+        + ' A' + outerR + ' ' + outerR + ' 0 0 0 ' + x4.toFixed(1) + ' ' + y4.toFixed(1) + ' Z';
+      parts.push('<path d="' + pathData + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>');
+
+      var mid = (startAngle + endAngle) / 2;
+      if (count > 0) {
+        var chipR = 108;
+        var chipX = cx + Math.cos(mid) * chipR, chipY = cy + Math.sin(mid) * chipR;
+        var vipMajor = vipCount > 0 && vipCount >= count * 0.5;
+        parts.push('<circle cx="' + chipX.toFixed(1) + '" cy="' + chipY.toFixed(1) + '" r="11.5" fill="' + (vipMajor ? '#d97706' : '#059669') + '" stroke="#fff" stroke-width="1.8"/>');
+        parts.push('<text x="' + chipX.toFixed(1) + '" y="' + (chipY + 4).toFixed(1) + '" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">' + (count > 9 ? '9+' : count) + '</text>');
+      }
+      // Red outer dot EXCLUSIVELY indicates multi-round carry (never collides with cursor pointer)
+      if (hasRounds) {
+        var ox = cx + Math.cos(mid) * (outerR + 9), oy = cy + Math.sin(mid) * (outerR + 9);
+        parts.push('<circle cx="' + ox.toFixed(1) + '" cy="' + oy.toFixed(1) + '" r="4" fill="#dc2626" stroke="#fff" stroke-width="1.2"/>');
+      }
+      var lx = cx + Math.cos(mid) * (innerR - 13), ly = cy + Math.sin(mid) * (innerR - 13);
+      parts.push('<text x="' + lx.toFixed(1) + '" y="' + (ly + 4.5).toFixed(1) + '" text-anchor="middle" fill="' + (isActive ? 'var(--wheel-active-stroke)' : 'var(--wheel-text)') + '" font-size="' + (isActive ? '13.5' : '12.5') + '" font-weight="700">' + i + '</text>');
+    }
+
+    // Distinct dark-amber triangular cursor pointer on the inner hub pointing to the active bucket
+    var curMid = ((state.cursor + 0.5) / W) * Math.PI * 2 - Math.PI / 2;
+    var tipR = hubR + 10, baseR = hubR - 1, spread = 0.13;
+    var tx = cx + Math.cos(curMid) * tipR, ty = cy + Math.sin(curMid) * tipR;
+    var b1x = cx + Math.cos(curMid - spread) * baseR, b1y = cy + Math.sin(curMid - spread) * baseR;
+    var b2x = cx + Math.cos(curMid + spread) * baseR, b2y = cy + Math.sin(curMid + spread) * baseR;
+    parts.push('<polygon points="' + tx.toFixed(1) + ',' + ty.toFixed(1) + ' ' + b1x.toFixed(1) + ',' + b1y.toFixed(1) + ' ' + b2x.toFixed(1) + ',' + b2y.toFixed(1) + '" fill="#b45309"/>');
+
+    el('wheelSvg').innerHTML =
+      '<svg viewBox="0 0 320 320" role="img" aria-label="Timing wheel cursor at bucket ' + state.cursor + '">'
+      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + hubR + '" fill="var(--wheel-hub)" stroke="var(--wheel-empty-stroke)" stroke-width="1.8"/>'
+      + parts.join('')
+      + '<text x="' + cx + '" y="' + (cy - 8) + '" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-weight="700" letter-spacing="0.1em">CURSOR</text>'
+      + '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" fill="var(--text)" font-size="26" font-weight="800">' + state.cursor + '</text>'
+      + '</svg>';
+
+    el('wheelCursor').textContent = state.cursor;
+    el('wheelQueued').textContent = queued;
+    el('wheelOccupied').textContent = occupied;
+    el('wheelRounds').textContent = roundNodes;
+
+    // Only scan nodes CURRENTLY in the timing wheel (fixes stale next-due on promoted items)
+    var next = null;
+    for (var s = 0; s < ARENA_CAP; s += 1) {
+      var sn = state.slots[s];
+      if (sn && sn.inWheel && (next === null || sn.deadline < next)) next = sn.deadline;
+    }
+    el('wheelNext').textContent = next === null ? '—' : 't' + next;
+  }
+
+  function renderQueue(name) {
+    var q = state.queues[name];
+    var chips = [];
+    var n = q.head, i = 0;
+    while (n && i < QUEUE_SHOW) {
+      var rem = n.deadline - state.tick;
+      var remTxt = (rem >= 0 ? '+' + rem : String(rem)) + 't';
+      chips.push('<span class="chip' + (i === 0 ? ' head' : '') + '">#' + n.id + ' ' + n.rail + '<span class="remain">' + remTxt + '</span></span>');
+      n = n.qNext;
+      i += 1;
+    }
+    if (q.size > QUEUE_SHOW) chips.push('<span class="chip more">+' + (q.size - QUEUE_SHOW) + '</span>');
+    el(name + 'Chips').innerHTML = chips.length ? chips.join('') : '<span class="q-empty">empty</span>';
+    el(name + 'Count').textContent = q.size;
+  }
+
+  function renderDispatcher() {
+    var contended = state.queues.vip.size > 0 && state.queues.promoted.size > 0;
+    var track = el('ratioTrack');
+    track.classList.toggle('nocontention', !contended);
+    var cells = track.children;
+    for (var i = 0; i < cells.length; i += 1) {
+      cells[i].classList.toggle('active', contended && i === state.credit);
+    }
+    var pill = el('contentionPill');
+    pill.textContent = contended ? '3:1 contended' : 'free drain';
+    pill.className = 'pill ' + (contended ? 'on' : 'off');
+    el('creditNow').textContent = 'credit ' + state.credit + ' / 3';
+    el('vipServed').textContent = state.stats.vipDispatched;
+    el('promServed').textContent = state.stats.promDispatched;
+    el('ratioNow').textContent = state.stats.promDispatched
+      ? (state.stats.vipDispatched / state.stats.promDispatched).toFixed(1) + ':1'
+      : '—';
+  }
+
+  function renderEngine() {
+    el('engineCount').textContent = state.stats.dispatched;
+    el('engineTag').textContent = state.stats.dispatched + ' out';
+    if (!state.recentDispatches.length) {
+      el('latestOut').textContent = 'Waiting for first dispatch…';
+      el('conveyor').innerHTML = '<span class="q-empty">No transactions dispatched yet</span>';
+      return;
+    }
+    var last = state.recentDispatches[0];
+    var lastTag = last.tier === 'vip' ? 'VIP' : last.tier === 'promoted' ? 'PROMOTED' : 'STANDARD';
+    el('latestOut').innerHTML = 'Latest: <strong>#' + last.id + ' ' + last.rail + '</strong> (' + lastTag + ' · wait ' + last.wait + 't · t' + last.tick + ')';
+
+    el('conveyor').innerHTML = state.recentDispatches.map(function (d) {
+      var klass = d.tier === 'vip' ? 'vip' : d.tier === 'promoted' ? 'prom' : 'std';
+      var tag = d.tier === 'vip' ? 'VIP' : d.tier === 'promoted' ? 'PRM' : 'STD';
+      return '<span class="echip ' + klass + '">#' + d.id
+        + '<span class="erail">' + d.rail + '</span>'
+        + '<span class="et">' + tag + ' · t' + d.tick + '</span></span>';
+    }).join('');
+  }
+
+  function renderLog() {
+    el('logTag').textContent = state.log.length;
+    el('logList').innerHTML = state.log.map(function (entry) {
+      return '<li class="log-row ' + entry.type + '">'
+        + '<span class="lt">t' + entry.tick + '</span>'
+        + '<span class="dot" aria-hidden="true"></span>'
+        + '<span class="msg">' + entry.message + '</span></li>';
+    }).join('');
+  }
+
+  function render() {
+    renderMetrics();
+    renderArena();
+    renderWheel();
+    renderQueue('vip');
+    renderQueue('std');
+    renderQueue('promoted');
+    renderDispatcher();
+    renderEngine();
+    renderLog();
+  }
+
+  /* ---------- Playback & Viva Demo Presets ---------- */
+  function updateRunBtn() {
+    el('runBtn').textContent = state.running ? 'Pause' : 'Run';
+    el('runBtn').setAttribute('aria-pressed', String(state.running));
+  }
+
+  function startTimer() {
+    clearInterval(state.timer);
+    state.timer = null;
+    if (!state.running) return;
+    state.timer = setInterval(function () { if (state.running) stepTick(); }, Math.max(140, 850 / state.speed));
+  }
+
+  function pause() {
+    state.running = false;
+    clearInterval(state.timer);
+    state.timer = null;
+    updateRunBtn();
+  }
+
+  function resetSimulation() {
+    clearInterval(state.timer);
+    state.timer = null;
+    clearState();
+    pushLog('info', 'reset · arena + wheel cleared');
+    seedDefault();
+    render();
+    if (state.running) startTimer();
+  }
+
+  // Viva Preset 1: Exact 3:1 Contention Demo (paused so presenter can Step through V,V,V,P,V,P,P)
+  function loadDemoWrr() {
+    pause();
+    state.auto = false;
+    el('autoChk').checked = false;
+    clearState();
+    allocate('vip', { ticks: 10, rail: 'LankaQR' });
+    allocate('vip', { ticks: 10, rail: 'POS' });
+    allocate('vip', { ticks: 10, rail: 'CEFT' });
+    allocate('vip', { ticks: 10, rail: 'RTGS' });
+    allocate('std', { ticks: 1, rail: 'SLIPS' });
+    allocate('std', { ticks: 1, rail: 'BillPay' });
+    allocate('std', { ticks: 1, rail: 'Stmt' });
+    state.tick = 1;
+    state.cursor = 1;
+    expireBucket();
+    pushLog('info', 'Demo 1 ready · press Step (Right Arrow) to watch V, V, V, P, V, P, P');
+    render();
+  }
+
+  // Viva Preset 2: Exact 80% Admission Gate Demo (32/40 Standard fills gate, VIP still enters)
+  function loadDemoGate() {
+    pause();
+    state.auto = false;
+    el('autoChk').checked = false;
+    clearState();
+    for (var i = 0; i < 32; i += 1) allocate('std', { ticks: rand(12, 24) });
+    allocate('std', { ticks: 15, rail: 'Stmt' });
+    allocate('vip', { ticks: 10, rail: 'LankaQR' });
+    pushLog('info', 'Demo 2 ready · 80% gate CLOSED (Std shed before debit, VIP admitted)');
+    render();
+  }
+
+  function bind() {
+    el('runBtn').addEventListener('click', function () {
+      if (state.running) pause();
+      else { state.running = true; updateRunBtn(); startTimer(); }
+    });
+    el('stepBtn').addEventListener('click', function () {
+      if (state.running) pause();
+      stepTick();
+    });
+    el('speedSel').addEventListener('change', function (e) {
+      state.speed = Number(e.target.value) || 1;
+      if (state.running) startTimer();
+    });
+    el('autoChk').addEventListener('change', function (e) { state.auto = e.target.checked; });
+    el('injectVip').addEventListener('click', function () { allocate('vip'); render(); });
+    el('injectStd').addEventListener('click', function () { allocate('std'); render(); });
+    el('injectLong').addEventListener('click', function () {
+      var n = allocate('std', { ticks: 85, rail: 'SLIPS' });
+      if (n) pushLog('info', '#' + n.id + ' long SLA · +85t (8 wheel rounds)');
+      render();
+    });
+    el('demoWrrBtn').addEventListener('click', loadDemoWrr);
+    el('demoGateBtn').addEventListener('click', loadDemoGate);
+    el('resetBtn').addEventListener('click', resetSimulation);
+
+    document.addEventListener('keydown', function (e) {
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      if (e.code === 'Space') { e.preventDefault(); el('runBtn').click(); }
+      else if (e.code === 'ArrowRight') { e.preventDefault(); el('stepBtn').click(); }
+    });
+  }
+
+  clearState();
+  bind();
+  seedDefault();
+  render();
+  startTimer();
+})();
+</script>
+
+<script>
+/* Expandable event log drawer */
+(function () {
+  var btn = document.getElementById('logToggle');
+  var drawer = document.getElementById('logDrawer');
+  var backdrop = document.getElementById('logBackdrop');
+  function set(open) {
+    drawer.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  }
+  btn.addEventListener('click', function () { set(!drawer.classList.contains('open')); });
+  document.getElementById('logClose').addEventListener('click', function () { set(false); btn.focus(); });
+  backdrop.addEventListener('click', function () { set(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+})();
+</script>
+
+<script>
+/* Crisp tooltip popup for [title] elements */
+(function () {
+  'use strict';
+  var tip = document.createElement('div');
+  tip.className = 'data-tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  document.body.appendChild(tip);
+
+  var host = null, showTimer = null;
+  function findHost(n) { return (n && n.closest) ? n.closest('[title],[data-tip]') : null; }
+  function render(text) {
+    var dot = text.indexOf('. ');
+    tip.textContent = '';
+    if (dot !== -1) {
+      var h = document.createElement('span');
+      h.className = 'tip-head';
+      h.textContent = text.slice(0, dot + 1);
+      tip.appendChild(h);
+      tip.appendChild(document.createTextNode(text.slice(dot + 2)));
+    } else {
+      tip.textContent = text;
+    }
+  }
+  function place() {
+    if (!host) return;
+    var r = host.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    var top = r.top - th - 8;
+    if (top < 8) top = r.bottom + 8;
+    top = Math.max(8, Math.min(top, window.innerHeight - th - 8));
+    var left = Math.max(8, Math.min(r.left + r.width / 2 - tw / 2, window.innerWidth - tw - 8));
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  function release() {
+    clearTimeout(showTimer);
+    if (host) {
+      if (host.getAttribute('data-tip')) {
+        host.setAttribute('title', host.getAttribute('data-tip'));
+        host.removeAttribute('data-tip');
+      }
+      host = null;
+    }
+    tip.classList.remove('show');
+    tip.hidden = true;
+  }
+  document.addEventListener('mouseover', function (e) {
+    var el = findHost(e.target);
+    if (!el || el === host) return;
+    release();
+    var text = el.getAttribute('title');
+    if (!text) return;
+    host = el;
+    el.setAttribute('data-tip', text);
+    el.removeAttribute('title');
+    render(text);
+    tip.hidden = false;
+    place();
+    showTimer = setTimeout(function () { tip.classList.add('show'); }, 140);
+  });
+  document.addEventListener('mouseout', function (e) {
+    if (!host) return;
+    var to = e.relatedTarget;
+    if (to && (host.contains(to) || findHost(to) === host)) return;
+    release();
+  });
+  document.addEventListener('pointerdown', release, { passive: true });
+  window.addEventListener('resize', function () { if (host) place(); });
+})();
+</script>
+</body>
+</html>
