@@ -4,3 +4,4 @@ cpp_scheduler/main
 *.o
 *.out
 *.exe
+.env
